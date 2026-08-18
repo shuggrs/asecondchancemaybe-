@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I Still Love You - Flower Animation</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d0b2e;
+  }
+  svg { width: 100%; max-width: 680px; height: auto; }
+
+  /* Stars fade in and out on a loop, each with its own delay so they don't blink in sync */
+  .star {
+    fill: #ffffff;
+    animation: twinkle 3s ease-in-out infinite;
+  }
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; }
+    50%      { opacity: 1; }
+  }
+
+  /*
+    HEART FIX:
+    Previously this group carried BOTH an SVG transform="translate()scale()"
+    attribute AND a CSS animation that set "transform: scale()". CSS transforms
+    completely override SVG transform attributes, so the moment the animation
+    started, the translate/scale positioning was thrown away and the heart
+    jumped to a different spot every cycle instead of pulsing in place.
+    Fix: the positioning transform now lives on an OUTER <g> (untouched by
+    CSS), and the animation lives on an INNER <g> that has no attribute
+    transform of its own -- nothing for the CSS to fight with.
+    transform-box: fill-box + transform-origin: center makes it scale around
+    its own visual center automatically, regardless of any outer transform.
+  */
+  .heart-deco {
+    animation: pulse 1.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50%      { transform: scale(1.3); }
+  }
+
+  /* Flowers rock gently left-right, pivoting from their base at the ground */
+  .flower-a { animation: swayA 4s ease-in-out infinite; transform-origin: 260px 400px; }
+  .flower-b { animation: swayB 4.5s ease-in-out infinite; transform-origin: 430px 400px; }
+  @keyframes swayA {
+    0%, 100% { transform: rotate(-2deg); }
+    50%      { transform: rotate(2deg); }
+  }
+  @keyframes swayB {
+    0%, 100% { transform: rotate(2deg); }
+    50%      { transform: rotate(-2deg); }
+  }
+
+  /* Small extra polish -- safe to use here since this is a standalone page, not embedded chat UI */
+  .title-glow { filter: drop-shadow(0 0 6px rgba(255, 200, 120, 0.55)); }
+  .flower-a, .flower-b { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+
+  /*
+    GRASS BLADES:
+    Same fix as the heart above -- position (translate/scale/rotate) lives as
+    an SVG attribute on the outer <g>, while the CSS animation lives on the
+    inner <use> which has no attribute transform of its own. transform-box:
+    fill-box + a percentage transform-origin makes each blade pivot from its
+    own base regardless of where it sits in the scene.
+  */
+  .blade-dark  { fill: #1f6d3a; }
+  .blade-mid   { fill: #2f8f4e; }
+  .blade-light { fill: #4caf6e; }
+  .blade-sway-a, .blade-sway-b {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+  .blade-sway-a { animation: bladeSwayA 2.8s ease-in-out infinite; }
+  .blade-sway-b { animation: bladeSwayB 3.4s ease-in-out infinite; }
+  @keyframes bladeSwayA {
+    0%, 100% { transform: rotate(-7deg); }
+    50%      { transform: rotate(7deg); }
+  }
+  @keyframes bladeSwayB {
+    0%, 100% { transform: rotate(6deg); }
+    50%      { transform: rotate(-6deg); }
+  }
+
+  /* Tiny meadow blossoms scattered in the grass, each with its own gentle pulse */
+  .bloom {
+    animation: bloomPulse 2.4s ease-in-out infinite;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  @keyframes bloomPulse {
+    0%, 100% { transform: scale(0.85); opacity: 0.75; }
+    50%      { transform: scale(1.1);  opacity: 1; }
+  }
+
+  /* Fireflies drift and fade in and out */
+  .firefly {
+    fill: #eaffb0;
+    filter: url(#glow);
+    animation: fireflyFloat 5s ease-in-out infinite;
+  }
+  @keyframes fireflyFloat {
+    0%, 100% { transform: translate(0, 0);      opacity: 0.25; }
+    50%      { transform: translate(8px, -16px); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<svg viewBox="0 0 680 420" xmlns="http://www.w3.org/2000/svg">
+
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0d0b2e"/>
+      <stop offset="100%" stop-color="#1b1440"/>
+    </linearGradient>
+    <radialGradient id="lilyPetal" cx="50%" cy="100%" r="110%">
+      <stop offset="0%" stop-color="#fff6fa"/>
+      <stop offset="55%" stop-color="#ffcfe8"/>
+      <stop offset="100%" stop-color="#f472b6"/>
+    </radialGradient>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2c8752"/>
+      <stop offset="100%" stop-color="#144a27"/>
+    </linearGradient>
+    <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fff3d0" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#fff3d0" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Single blade shape, reused via <use> for every grass blade -->
+    <path id="blade" d="M0,0 C-4,-11 -3,-21 0,-30 C3,-21 4,-11 0,0 Z"/>
+    <filter id="glow" x="-150%" y="-150%" width="400%" height="400%">
+      <feGaussianBlur stdDeviation="2.4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Night sky background -->
+  <rect x="0" y="0" width="680" height="420" fill="url(#sky)"/>
+
+  <!-- Stars: plain circles, opacity animated by the .star class above -->
+  <circle class="star" cx="60"  cy="40"  r="1.6" style="animation-delay:0s"/>
+  <circle class="star" cx="120" cy="90"  r="1.2" style="animation-delay:0.4s"/>
+  <circle class="star" cx="180" cy="30"  r="1.8" style="animation-delay:0.8s"/>
+  <circle class="star" cx="560" cy="50"  r="1.4" style="animation-delay:1.2s"/>
+  <circle class="star" cx="610" cy="130" r="2.2" style="animation-delay:0.2s"/>
+  <circle class="star" cx="640" cy="60"  r="1.2" style="animation-delay:1.6s"/>
+  <circle class="star" cx="30"  cy="140" r="1.4" style="animation-delay:0.6s"/>
+  <circle class="star" cx="90"  cy="180" r="1.6" style="animation-delay:2s"/>
+  <circle class="star" cx="260" cy="20"  r="1.3" style="animation-delay:1s"/>
+  <circle class="star" cx="350" cy="40"  r="2"   style="animation-delay:0.3s"/>
+  <circle class="star" cx="420" cy="25"  r="1.2" style="animation-delay:1.4s"/>
+  <circle class="star" cx="500" cy="150" r="1.4" style="animation-delay:0.9s"/>
+  <circle class="star" cx="600" cy="180" r="1.2" style="animation-delay:1.8s"/>
+  <circle class="star" cx="640" cy="220" r="1.6" style="animation-delay:0.5s"/>
+  <circle class="star" cx="20"  cy="220" r="1.3" style="animation-delay:1.1s"/>
+  <circle class="star" cx="150" cy="130" r="1.2" style="animation-delay:2.2s"/>
+
+  <!-- Crescent moon: a soft halo behind a light circle, with a darker "sky-tone" circle offset on top to cut a crescent -->
+  <circle cx="600" cy="60" r="38" fill="url(#moonHalo)"/>
+  <circle cx="600" cy="60" r="20" fill="#fff3d0"/>
+  <circle cx="609" cy="53" r="17" fill="#15113a"/>
+
+  <text class="title-glow" x="320" y="58" text-anchor="middle" font-size="25" font-weight="500" fill="#ffe08a" font-family="sans-serif">I still love you. Aira</text>
+
+  <!-- Heart: outer <g> handles position (SVG attribute), inner <g class="heart-deco"> handles the pulse (CSS) -->
+  <g transform="translate(178,20) scale(0.5)">
+    <g class="heart-deco">
+      <path d="M23.6 2c-3.363 0-6.258 2.736-7.599 5.594-1.342-2.858-4.237-5.594-7.601-5.594-4.637 0-8.4 3.764-8.4 8.401 0 9.433 9.516 11.906 16.001 21.232 6.13-9.268 15.999-12.1 15.999-21.232 0-4.637-3.763-8.401-8.4-8.401z" fill="#ff5d6c"/>
+    </g>
+  </g>
+
+  <!-- Decorative outline rings -->
+  <circle cx="500" cy="95"  r="17" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+  <circle cx="390" cy="235" r="12" fill="none" stroke="#2dd4bf" stroke-width="2"/>
+
+  <!-- Ground: smooth wavy curve instead of a jagged zigzag -->
+  <path d="M0 420 L0 405 Q20 395 40 405 Q60 415 80 405 Q100 395 120 405 Q140 415 160 405 Q180 395 200 405 Q220 415 240 405 Q260 395 280 405 Q300 415 320 405 Q340 395 360 405 Q380 415 400 405 Q420 395 440 405 Q460 415 480 405 Q500 395 520 405 Q540 415 560 405 Q580 395 600 405 Q620 415 640 405 Q660 395 680 405 L680 420 Z" fill="url(#ground)"/>
+
+  <!--
+    GRASS: each blade is the shared #blade shape, positioned by an outer <g>
+    transform (SVG attribute) and swayed by CSS on the inner <use> -- see the
+    GRASS BLADES comment above for why the split is necessary. Colors and
+    scale/rotation are varied per-blade so the row reads as a natural tuft
+    rather than a repeated stamp.
+  -->
+  <g class="grass">
+    <g transform="translate(6,406) scale(0.8)"><use href="#blade" class="blade-mid blade-sway-a" style="animation-delay:-0.2s"/></g>
+    <g transform="translate(20,398) scale(1.05) rotate(-4)"><use href="#blade" class="blade-dark blade-sway-b" style="animation-delay:-1.1s"/></g>
+    <g transform="translate(34,404) scale(0.9) rotate(5)"><use href="#blade" class="blade-light blade-sway-a" style="animation-delay:-0.6s"/></g>
+    <g transform="translate(50,407) scale(1.15) rotate(-3)"><use href="#blade" class="blade-mid blade-sway-b" style="animation-delay:-2s"/></g>
+    <g transform="translate(66,401) scale(0.85) rotate(4)"><use href="#blade" class="blade-dark blade-sway-a" style="animation-delay:-1.4s"/></g>
+    <g transform="translate(82,405) scale(1.0) rotate(-6)"><use href="#blade" class="blade-light blade-sway-b" style="animation-delay:-0.4s"/></g>
+    <g transform="translate(98,398) scale(1.1) rotate(3)"><use href="#blade" class="blade-mid blade-sway-a" style="animation-delay:-1.8s"/></g>
+    <g transform="translate(114,407) scale(0.8) rotate(-4)"><use href="#blade" class="blade-dark blade-sway-b" style="animation-delay:-0.9s"/></g>
+    <g transform="translate(130,404) scale(1.0) rotate(5)"><use href="#blade" class="blade-light blade-sway-a" style="animation-delay:-2.3s"/></g>
+    <g transform="translate(146,398) scale(0.95) rotate(-3)"><use href="#blade" class="blade-mid blade-sway-b" style="animation-delay:-0.1s"/></g>
+    <g transform="translate(162,407) scale(1.1) rotate(4)"><use href="#blade" class="blade-dark blade-sway-a" style="animation-delay:-1.6s"/></g>
+    <g transform="translate(178,401) scale(0.85) rotate(-5)"><use href="#blade" class="blade-light blade-sway-b" style="animation-delay:-0.7s"/></g>
+    <g transform="translate(194,405) scale(1.05) rotate(3)"><use href="#blade" class="blade-mid blade-sway-a" style="animation-delay:-2.1s"/></g>
+    <g transform="translate(210,398) scale(0.9) rotate(-4)"><use href="#blade" class="blade-dark blade-sway-b" style="animation-delay:-0.3s"/></g>
+    <g transform="translate(228,406) scale(1.15) rotate(5)"><use href="#blade" class="blade-light blade-sway-a" style="animation-delay:-1.3s"/></g>
+    <g transform="translate(300,406) scale(1.05) rotate(-3)"><use href="#blade" class="blade-mid blade-sway-b" style="animation-delay:-0.5s"/></g>
+    <g transform="translate(318,399) scale(0.85) rotate(4)"><use href="#blade" class="blade-dark blade-sway-a" style="animation-delay:-1.9s"/></g>
+    <g transform="translate(336,405) scale(1.1) rotate(-5)"><use href="#blade" class="blade-light blade-sway-b" style="animation-delay:-1.0s"/></g>
+    <g transform="translate(354,398) scale(0.9) rotate(3)"><use href="#blade" class="blade-mid blade-sway-a" style="animation-delay:-2.4s"/></g>
+    <g transform="translate(372,407) scale(1.0) rotate(-4)"><use href="#blade" class="blade-dark blade-sway-b" style="animation-delay:-0.8s"/></g>
+    <g transform="translate(390,401) scale(1.1) rotate(5)"><use href="#blade" class="blade-light blade-sway-a" style="animation-delay:-1.7s"/></g>
+    <g transform="translate(460,405) scale(0.9) rotate(-3)"><use href="#blade" class="blade-mid blade-sway-b" style="animation-delay:-0.2s"/></g>
+    <g transform="translate(478,398) scale(1.1) rotate(4)"><use href="#blade" class="blade-dark blade-sway-a" style="animation-delay:-1.5s"/></g>
+    <g transform="translate(496,406) scale(0.85) rotate(-5)"><use href="#blade" class="blade-light blade-sway-b" style="animation-delay:-0.6s"/></g>
+    <g transform="translate(514,401) scale(1.05) rotate(3)"><use href="#blade" class="blade-mid blade-sway-a" style="animation-delay:-2.2s"/></g>
+    <g transform="translate(532,407) scale(0.95) rotate(-4)"><use href="#blade" class="blade-dark blade-sway-b" style="animation-delay:-1.2s"/></g>
+    <g transform="translate(550,399) scale(1.15) rotate(5)"><use href="#blade" class="blade-light blade-sway-a" style="animation-delay:-0.4s"/></g>
+    <g transform="translate(568,405) scale(0.85) rotate(-3)"><use href="#blade" class="blade-mid blade-sway-b" style="animation-delay:-1.9s"/></g>
+    <g transform="translate(586,398) scale(1.0) rotate(4)"><use href="#blade" class="blade-dark blade-sway-a" style="animation-delay:-0.9s"/></g>
+    <g transform="translate(604,406) scale(1.1) rotate(-5)"><use href="#blade" class="blade-light blade-sway-b" style="animation-delay:-2.0s"/></g>
+    <g transform="translate(622,401) scale(0.9) rotate(3)"><use href="#blade" class="blade-mid blade-sway-a" style="animation-delay:-0.3s"/></g>
+    <g transform="translate(640,407) scale(1.05) rotate(-4)"><use href="#blade" class="blade-dark blade-sway-b" style="animation-delay:-1.4s"/></g>
+    <g transform="translate(658,398) scale(0.85) rotate(5)"><use href="#blade" class="blade-light blade-sway-a" style="animation-delay:-0.7s"/></g>
+    <g transform="translate(672,405) scale(1.0) rotate(-3)"><use href="#blade" class="blade-mid blade-sway-b" style="animation-delay:-1.6s"/></g>
+  </g>
+
+  <!-- Tiny meadow blossoms peeking out of the grass -->
+  <g class="meadow">
+    <g transform="translate(44,401)">
+      <circle r="3.2" fill="#fef08a" class="bloom" style="animation-delay:-0.3s"/>
+    </g>
+    <g transform="translate(140,399)">
+      <circle r="2.6" fill="#e9d5ff" class="bloom" style="animation-delay:-1.2s"/>
+    </g>
+    <g transform="translate(330,400)">
+      <circle r="3" fill="#fef08a" class="bloom" style="animation-delay:-0.8s"/>
+    </g>
+    <g transform="translate(500,400)">
+      <circle r="2.8" fill="#e9d5ff" class="bloom" style="animation-delay:-1.7s"/>
+    </g>
+    <g transform="translate(596,399)">
+      <circle r="3.1" fill="#fef08a" class="bloom" style="animation-delay:-0.5s"/>
+    </g>
+  </g>
+
+  <!--
+    FLOWER PETAL TRICK:
+    Each petal is one ellipse drawn pointing straight up (cy="-20" from center),
+    wrapped in a <g> that first translates to the flower's center point,
+    then rotates by 0, 60, 120 ... 300 degrees (360 / 6 petals).
+    Rotating AFTER translating means the ellipse spins around the flower's
+    center instead of its own center -- that's what fans it out into a ring.
+    The pale circle behind the petals is just a soft low-opacity halo for glow.
+  -->
+  <g class="flower-a">
+    <path d="M260 400 C 254 340, 266 280, 260 210" stroke="#2f8f4e" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="233" cy="332" rx="22" ry="10" fill="#2f8f4e" transform="rotate(-30 233 332)"/>
+    <line x1="215" y1="332" x2="251" y2="332" stroke="#1f6d3a" stroke-width="1" opacity="0.6" transform="rotate(-30 233 332)"/>
+    <ellipse cx="287" cy="300" rx="22" ry="10" fill="#2f8f4e" transform="rotate(25 287 300)"/>
+    <line x1="269" y1="300" x2="305" y2="300" stroke="#1f6d3a" stroke-width="1" opacity="0.6" transform="rotate(25 287 300)"/>
+    <circle cx="260" cy="205" r="30" fill="#ffd6ec" opacity="0.35"/>
+    <!-- Lily tepals: 6 pointed, recurved petals fanned around the center -->
+    <g transform="translate(260,205) rotate(0)">  <path d="M0,0 C -8,-9 -10,-24 -3,-35 Q0,-40 3,-35 C10,-24 8,-9 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-36" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(260,205) rotate(60)"> <path d="M0,0 C -8,-9 -10,-24 -3,-35 Q0,-40 3,-35 C10,-24 8,-9 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-36" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(260,205) rotate(120)"><path d="M0,0 C -8,-9 -10,-24 -3,-35 Q0,-40 3,-35 C10,-24 8,-9 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-36" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(260,205) rotate(180)"><path d="M0,0 C -8,-9 -10,-24 -3,-35 Q0,-40 3,-35 C10,-24 8,-9 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-36" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(260,205) rotate(240)"><path d="M0,0 C -8,-9 -10,-24 -3,-35 Q0,-40 3,-35 C10,-24 8,-9 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-36" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(260,205) rotate(300)"><path d="M0,0 C -8,-9 -10,-24 -3,-35 Q0,-40 3,-35 C10,-24 8,-9 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-36" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <!-- Stamens: long filaments tipped with dangling anthers, poking out between the tepals -->
+    <g transform="translate(260,205) rotate(30)"> <line x1="0" y1="-6" x2="0" y2="-47" stroke="#e8b155" stroke-width="1.4"/><ellipse cx="0" cy="-47" rx="4.5" ry="8" fill="#8a5a2b" transform="rotate(90 0 -47)"/></g>
+    <g transform="translate(260,205) rotate(90)"> <line x1="0" y1="-6" x2="0" y2="-47" stroke="#e8b155" stroke-width="1.4"/><ellipse cx="0" cy="-47" rx="4.5" ry="8" fill="#8a5a2b" transform="rotate(90 0 -47)"/></g>
+    <g transform="translate(260,205) rotate(150)"><line x1="0" y1="-6" x2="0" y2="-47" stroke="#e8b155" stroke-width="1.4"/><ellipse cx="0" cy="-47" rx="4.5" ry="8" fill="#8a5a2b" transform="rotate(90 0 -47)"/></g>
+    <g transform="translate(260,205) rotate(210)"><line x1="0" y1="-6" x2="0" y2="-47" stroke="#e8b155" stroke-width="1.4"/><ellipse cx="0" cy="-47" rx="4.5" ry="8" fill="#8a5a2b" transform="rotate(90 0 -47)"/></g>
+    <g transform="translate(260,205) rotate(270)"><line x1="0" y1="-6" x2="0" y2="-47" stroke="#e8b155" stroke-width="1.4"/><ellipse cx="0" cy="-47" rx="4.5" ry="8" fill="#8a5a2b" transform="rotate(90 0 -47)"/></g>
+    <g transform="translate(260,205) rotate(330)"><line x1="0" y1="-6" x2="0" y2="-47" stroke="#e8b155" stroke-width="1.4"/><ellipse cx="0" cy="-47" rx="4.5" ry="8" fill="#8a5a2b" transform="rotate(90 0 -47)"/></g>
+    <circle cx="260" cy="205" r="4" fill="#7bbf6a"/>
+  </g>
+
+  <g class="flower-b">
+    <path d="M430 400 C 424 350, 436 310, 430 258" stroke="#2f8f4e" stroke-width="6" fill="none" stroke-linecap="round"/>
+    <ellipse cx="404" cy="360" rx="20" ry="9" fill="#2f8f4e" transform="rotate(-25 404 360)"/>
+    <line x1="386" y1="360" x2="422" y2="360" stroke="#1f6d3a" stroke-width="1" opacity="0.6" transform="rotate(-25 404 360)"/>
+    <ellipse cx="456" cy="330" rx="20" ry="9" fill="#2f8f4e" transform="rotate(30 456 330)"/>
+    <line x1="438" y1="330" x2="474" y2="330" stroke="#1f6d3a" stroke-width="1" opacity="0.6" transform="rotate(30 456 330)"/>
+    <circle cx="430" cy="253" r="26" fill="#ffd6ec" opacity="0.35"/>
+    <!-- Lily tepals: 6 pointed, recurved petals fanned around the center -->
+    <g transform="translate(430,253) rotate(0)">  <path d="M0,0 C -7,-8 -9,-21 -3,-31 Q0,-35 3,-31 C9,-21 7,-8 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-32" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(430,253) rotate(60)"> <path d="M0,0 C -7,-8 -9,-21 -3,-31 Q0,-35 3,-31 C9,-21 7,-8 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-32" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(430,253) rotate(120)"><path d="M0,0 C -7,-8 -9,-21 -3,-31 Q0,-35 3,-31 C9,-21 7,-8 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-32" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(430,253) rotate(180)"><path d="M0,0 C -7,-8 -9,-21 -3,-31 Q0,-35 3,-31 C9,-21 7,-8 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-32" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(430,253) rotate(240)"><path d="M0,0 C -7,-8 -9,-21 -3,-31 Q0,-35 3,-31 C9,-21 7,-8 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-32" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <g transform="translate(430,253) rotate(300)"><path d="M0,0 C -7,-8 -9,-21 -3,-31 Q0,-35 3,-31 C9,-21 7,-8 0,0 Z" fill="url(#lilyPetal)" stroke="#e0559e" stroke-width="0.6"/><line x1="0" y1="-3" x2="0" y2="-32" stroke="#d63384" stroke-width="1" opacity="0.5"/></g>
+    <!-- Stamens: long filaments tipped with dangling anthers, poking out between the tepals -->
+    <g transform="translate(430,253) rotate(30)"> <line x1="0" y1="-5" x2="0" y2="-42" stroke="#e8b155" stroke-width="1.3"/><ellipse cx="0" cy="-42" rx="4" ry="7" fill="#8a5a2b" transform="rotate(90 0 -42)"/></g>
+    <g transform="translate(430,253) rotate(90)"> <line x1="0" y1="-5" x2="0" y2="-42" stroke="#e8b155" stroke-width="1.3"/><ellipse cx="0" cy="-42" rx="4" ry="7" fill="#8a5a2b" transform="rotate(90 0 -42)"/></g>
+    <g transform="translate(430,253) rotate(150)"><line x1="0" y1="-5" x2="0" y2="-42" stroke="#e8b155" stroke-width="1.3"/><ellipse cx="0" cy="-42" rx="4" ry="7" fill="#8a5a2b" transform="rotate(90 0 -42)"/></g>
+    <g transform="translate(430,253) rotate(210)"><line x1="0" y1="-5" x2="0" y2="-42" stroke="#e8b155" stroke-width="1.3"/><ellipse cx="0" cy="-42" rx="4" ry="7" fill="#8a5a2b" transform="rotate(90 0 -42)"/></g>
+    <g transform="translate(430,253) rotate(270)"><line x1="0" y1="-5" x2="0" y2="-42" stroke="#e8b155" stroke-width="1.3"/><ellipse cx="0" cy="-42" rx="4" ry="7" fill="#8a5a2b" transform="rotate(90 0 -42)"/></g>
+    <g transform="translate(430,253) rotate(330)"><line x1="0" y1="-5" x2="0" y2="-42" stroke="#e8b155" stroke-width="1.3"/><ellipse cx="0" cy="-42" rx="4" ry="7" fill="#8a5a2b" transform="rotate(90 0 -42)"/></g>
+    <circle cx="430" cy="253" r="3.5" fill="#7bbf6a"/>
+  </g>
+
+  <!-- Fireflies drifting between the flowers -->
+  <circle class="firefly" cx="200" cy="260" r="2.2" style="animation-delay:0s"/>
+  <circle class="firefly" cx="340" cy="180" r="1.8" style="animation-delay:1.4s"/>
+  <circle class="firefly" cx="380" cy="320" r="2" style="animation-delay:2.6s"/>
+  <circle class="firefly" cx="150" cy="330" r="1.6" style="animation-delay:0.8s"/>
+  <circle class="firefly" cx="480" cy="240" r="2.1" style="animation-delay:3.2s"/>
+
+</svg>
+
+</body>
+</html>
